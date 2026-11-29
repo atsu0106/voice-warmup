@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f2a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="発声練習">
+<title>発声練習</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>発声練習</h1>
+  <button id="btnRec" class="rec" aria-pressed="false"><span class="dot"></span><span id="recLabel">録音</span></button>
+</header>
+
+<main>
+<!-- ===== 練習 ===== -->
+<section id="tab-practice" class="tab">
+  <div class="seg" id="modeSeg">
+    <button data-mode="auto" class="on">自動で上げ下げ</button>
+    <button data-mode="manual">手動</button>
+  </div>
+
+  <div class="card now">
+    <div class="now-head">
+      <div class="key"><span id="keyName">C3</span><small id="keyDo">ド</small></div>
+      <div class="status" id="status">準備OK</div>
+    </div>
+    <div class="syll" id="syll"></div>
+    <div class="kbd-wrap" id="kbdWrap"><div class="kbd" id="kbd"></div></div>
+  </div>
+
+  <!-- 自動 -->
+  <div id="autoCtl">
+    <button id="btnStart" class="big primary">▶ スタート</button>
+    <div class="card">
+      <div class="row range">
+        <label>はじめ<select id="selLow"></select></label>
+        <span class="tilde">〜</span>
+        <label>いちばん上<select id="selHigh"></select></label>
+      </div>
+      <div class="chips" id="presets">
+        <button data-low="45" data-high="62">男性・低め</button>
+        <button data-low="48" data-high="65">男性</button>
+        <button data-low="55" data-high="72">女性</button>
+        <button data-low="60" data-high="77">女性・高め</button>
+      </div>
+      <div class="seg small" id="dirSeg">
+        <button data-dir="updown" class="on">上げて→下げる</button>
+        <button data-dir="up">上げるだけ</button>
+        <button data-dir="down">下げるだけ</button>
+      </div>
+      <p class="hint" id="autoInfo"></p>
+    </div>
+  </div>
+
+  <!-- 手動 -->
+  <div id="manualCtl" hidden>
+    <div class="manual-btns">
+      <button id="btnDown" class="big round">▼<small>半音下げる</small></button>
+      <button id="btnPlay" class="big round primary">▶<small>鳴らす</small></button>
+      <button id="btnUp" class="big round">▲<small>半音上げる</small></button>
+    </div>
+    <label class="toggle center"><input type="checkbox" id="chkLoop"> 同じ高さでくり返す</label>
+  </div>
+
+  <div class="card">
+    <h2>音の並び</h2>
+    <div class="chips patterns" id="patterns"></div>
+  </div>
+
+  <div class="card">
+    <label class="slider"><span>音量</span><input type="range" id="rngVol" min="0" max="150" step="1"><output id="outVol"></output></label>
+    <label class="slider"><span>速さ</span><input type="range" id="rngBpm" min="60" max="220" step="5"><output id="outBpm"></output></label>
+  </div>
+
+  <details class="card">
+    <summary>くわしい設定</summary>
+    <label class="toggle"><input type="checkbox" id="chkCue"> はじめに和音（ドミソ）で高さを合図する</label>
+    <label class="toggle"><input type="checkbox" id="chkMelody"> ピアノもいっしょにメロディを弾く<br><small>（オフ＝最初の音だけ鳴らして、あとは自分の声だけ）</small></label>
+    <label class="toggle"><input type="checkbox" id="chkMix"> 録音にピアノの音を直接入れる<br><small>（イヤホンで練習するとき用。スピーカーならオフでOK）</small></label>
+    <div class="row opt">
+      <span>上げ幅</span>
+      <div class="seg small" id="stepSeg"><button data-step="1" class="on">半音</button><button data-step="2">全音</button></div>
+    </div>
+    <div class="row opt">
+      <span>同じ高さで</span>
+      <div class="seg small" id="repSeg"><button data-rep="1" class="on">1回</button><button data-rep="2">2回</button></div>
+    </div>
+  </details>
+
+  <details class="card tips">
+    <summary>上手な使い方</summary>
+    <ul>
+      <li>最初はリップロール（唇をブルブル）やハミングで。慣れたら「マ」「ア」「イ」などで歌う。</li>
+      <li>楽に出る低め〜真ん中の高さから始めて、半音ずつ上げる。苦しくなったらそこで止めて、下げて終わる。</li>
+      <li>喉が痛い・声がかすれるときは無理をしない。1回10〜15分くらいで十分。</li>
+      <li>「録音」を押すと、日付つきで保存されます。日ごとに聴きくらべると変化がわかります。</li>
+      <li>iPhone は Safari の共有ボタン →「ホーム画面に追加」でアプリのように使えます（録音も消えにくくなります）。</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ===== 録音 ===== -->
+<section id="tab-recs" class="tab" hidden>
+  <div class="card stats" id="stats"></div>
+  <div id="recList"></div>
+</section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="practice" class="on">🎹<span>練習</span></button>
+  <button data-tab="recs">🎙<span>録音</span></button>
+</nav>
+
+<div id="loading" class="loading">ピアノの音を読み込み中…</div>
+
+<script src="app.js"></script>
+</body>
+</html>
