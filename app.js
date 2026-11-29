@@ -28,6 +28,7 @@ const pat = () => PATTERNS.find((p) => p.id === S.pattern) || PATTERNS[0];
 const DEFAULTS = {
   mode: 'auto', pattern: 'five', low: 48, high: 65, dir: 'updown', step: 1, rep: 1,
   vol: 80, bpm: 140, cue: true, melody: true, mix: false, loop: false, manualKey: 48,
+  pos: 0, posSig: '', // 自動モードの「どこまで進んだか」
 };
 const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hassei-settings') || '{}'));
 const save = () => localStorage.setItem('hassei-settings', JSON.stringify(S));
@@ -132,11 +133,11 @@ const player = { running: false, kind: null, keys: [], idx: 0, nextTime: 0, time
 const uiEvents = [];
 
 // 1つの高さぶん（合図の和音 → メロディ → 休み）を予約して、終わりの時刻を返す
-function scheduleBlock(key, t, label) {
+function scheduleBlock(key, t, label, idx) {
   const b = 60 / S.bpm;
   const p = pat();
   const vol = 0.8;
-  uiEvents.push({ t, type: 'key', key, label, iv: p.iv });
+  uiEvents.push({ t, type: 'key', key, label, iv: p.iv, idx });
   if (S.cue) {
     playNote(key - 12, t, b * 1.7, vol * 0.45);
     [0, 4, 7].forEach((iv) => playNote(key + iv, t, b * 1.7, vol * 0.4));
@@ -175,8 +176,9 @@ function tick() {
     } else if (player.idx < player.keys.length) {
       const k = player.keys[player.idx];
       const label = player.kind === 'auto' ? `${player.idx + 1} / ${player.keys.length}` : '';
+      const idx = player.kind === 'auto' ? player.idx : undefined;
       player.idx++;
-      player.nextTime = scheduleBlock(k, player.nextTime, label);
+      player.nextTime = scheduleBlock(k, player.nextTime, label, idx);
     } else {
       uiEvents.push({ t: player.nextTime - 60 / S.bpm, type: 'end' });
       player.running = false;
@@ -185,13 +187,13 @@ function tick() {
   }
 }
 
-function start(kind, keys) {
+function start(kind, keys, from = 0) {
   stop(true);
   unlockAudio();
   player.running = true;
   player.kind = kind;
   player.keys = keys;
-  player.idx = 0;
+  player.idx = from;
   player.nextTime = ctx.currentTime + 0.12;
   tick();
   player.timer = setInterval(tick, 100);
@@ -205,15 +207,19 @@ function stop(quiet) {
   uiEvents.length = 0;
   silenceAll();
   clearHighlight();
-  if (!quiet) { $('#status').textContent = '止めました'; wake(false); }
-  refreshButtons();
+  if (!quiet) {
+    $('#status').textContent = player.kind === 'auto' && S.pos > 0 ? `止めました・${S.pos + 1}番目から続けられます` : '止めました';
+    wake(false);
+  }
   player.kind = quiet ? player.kind : null;
+  refreshButtons();
 }
 
 function finished() {
   const wasAuto = player.kind === 'auto';
   player.kind = null;
   clearInterval(player.timer);
+  if (wasAuto) { S.pos = 0; save(); }
   clearHighlight();
   $('#status').textContent = wasAuto ? 'おつかれさま！' : '';
   refreshButtons();
@@ -227,7 +233,11 @@ function frame() {
   const now = ctx.currentTime;
   while (uiEvents.length && uiEvents[0].t <= now) {
     const e = uiEvents.shift();
-    if (e.type === 'key') { showKey(e.key, e.iv); $('#status').textContent = e.label || ''; }
+    if (e.type === 'key') {
+      showKey(e.key, e.iv);
+      $('#status').textContent = e.label || '';
+      if (e.idx != null) { S.pos = e.idx; S.posSig = player.keys.join(','); save(); refreshButtons(); }
+    }
     else if (e.type === 'cue') { highlight(-1); }
     else if (e.type === 'note') highlight(e.i, e.m);
     else if (e.type === 'rest') highlight(-1);
@@ -285,8 +295,14 @@ function scrollKbd(lo, hi) {
 function refreshButtons() {
   const autoRun = player.running && player.kind === 'auto';
   const bs = $('#btnStart');
-  bs.textContent = autoRun ? '■ ストップ' : '▶ スタート';
+  const keys = autoRun ? player.keys : autoKeys();
+  const pos = Math.min(S.pos, keys.length - 1);
+  bs.textContent = autoRun ? '■ ストップ' : pos > 0 ? '▶ 続きから' : '▶ スタート';
   bs.classList.toggle('stop', autoRun);
+  $('#posLabel').textContent = `${pos + 1} / ${keys.length}・${noteName(keys[pos])}`;
+  $('#btnPrev').disabled = pos <= 0;
+  $('#btnNext').disabled = pos >= keys.length - 1;
+  $('#btnReset').disabled = pos <= 0 && !autoRun;
   const loopRun = player.running && player.kind === 'manual' && S.loop;
   $('#btnPlay').innerHTML = loopRun ? '■<small>止める</small>' : '▶<small>鳴らす</small>';
   $('#btnPlay').classList.toggle('stop', loopRun);
@@ -322,7 +338,15 @@ function applyUI() {
   $('#chkCue').checked = S.cue; $('#chkMelody').checked = S.melody; $('#chkMix').checked = S.mix; $('#chkLoop').checked = S.loop;
   master.gain.value = Math.pow(S.vol / 100, 1.6) * 1.2;
   refreshAutoInfo();
-  if (!player.running) showKey(S.mode === 'manual' ? S.manualKey : Math.min(S.low, S.high));
+  // 範囲や上げ方が変わったら、進み具合は最初に戻す
+  const keys = autoKeys(), sig = keys.join(',');
+  if (S.posSig !== sig && !(player.running && player.kind === 'auto')) {
+    if (S.pos > 0) $('#status').textContent = '設定を変えたので最初からにしました';
+    S.pos = 0; S.posSig = sig; save();
+  }
+  if (S.pos >= keys.length) S.pos = 0;
+  if (!player.running) showKey(S.mode === 'manual' ? S.manualKey : keys[S.pos]);
+  refreshButtons();
 }
 
 function bindUI() {
@@ -346,7 +370,27 @@ function bindUI() {
 
   $('#btnStart').addEventListener('click', () => {
     if (player.running && player.kind === 'auto') return stop();
-    whenReady(() => start('auto', autoKeys()));
+    const keys = autoKeys();
+    whenReady(() => start('auto', keys, S.pos < keys.length ? S.pos : 0));
+  });
+  // 自動: 最初から／1つ戻る／1つ進む（鳴らしている途中なら、そこから鳴らし直す）
+  const jump = (to) => {
+    const keys = autoKeys();
+    S.pos = Math.max(0, Math.min(keys.length - 1, to));
+    S.posSig = keys.join(','); save();
+    if (player.running && player.kind === 'auto') return whenReady(() => start('auto', keys, S.pos));
+    showKey(keys[S.pos]);
+    $('#status').textContent = S.pos > 0 ? `${S.pos + 1}番目から始めます` : '準備OK';
+    refreshButtons();
+  };
+  $('#btnReset').addEventListener('click', () => jump(0));
+  $('#btnPrev').addEventListener('click', () => jump(S.pos - 1));
+  $('#btnNext').addEventListener('click', () => jump(S.pos + 1));
+  $('#btnManualReset').addEventListener('click', () => {
+    if (player.running) stop();
+    S.manualKey = Math.min(S.low, S.high); save();
+    showKey(S.manualKey);
+    $('#status').textContent = `${noteName(S.manualKey)} に戻しました`;
   });
   const manualPlay = () => whenReady(() => start('manual', [S.manualKey]));
   $('#btnPlay').addEventListener('click', () => {

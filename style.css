@@ -100,6 +100,12 @@ main { max-width: 560px; margin: 0 auto; padding: 0 14px; }
 .big.round { padding: 14px 4px; font-size: 26px; display: flex; flex-direction: column; align-items: center; }
 .big.round small { font-size: 11px; font-weight: 600; opacity: .8; margin-top: 2px; }
 .big:active { transform: scale(.98); }
+.pos-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.pos-btn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 12px; font-size: 15px; font-weight: 600; min-width: 46px; }
+.pos-btn.wide { flex: 1; }
+.pos-btn:disabled { opacity: .35; }
+.pos-btn:active { transform: scale(.96); }
+.pos { flex: 1; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sub); }
 
 .row { display: flex; align-items: center; gap: 8px; }
 .row.range label { flex: 1; font-size: 12px; color: var(--sub); display: flex; flex-direction: column; gap: 4px; }

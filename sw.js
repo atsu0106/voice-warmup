@@ -1,5 +1,5 @@
 // オフラインでも使えるように、アプリとピアノの音を端末に保存する
-const CACHE = 'hassei-v1';
+const CACHE = 'hassei-v2';
 const SAMPLES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
   .concat(SAMPLES.map((s) => `samples/${s}.mp3`));

@@ -40,6 +40,12 @@
   <!-- 自動 -->
   <div id="autoCtl">
     <button id="btnStart" class="big primary">▶ スタート</button>
+    <div class="pos-row">
+      <button id="btnReset" class="pos-btn">↺ 最初から</button>
+      <button id="btnPrev" class="pos-btn" aria-label="1つ前の高さへ">◀</button>
+      <div class="pos" id="posLabel">1 / 1</div>
+      <button id="btnNext" class="pos-btn" aria-label="1つ先の高さへ">▶</button>
+    </div>
     <div class="card">
       <div class="row range">
         <label>はじめ<select id="selLow"></select></label>
@@ -53,7 +59,7 @@
         <button data-low="60" data-high="77">女性・高め</button>
       </div>
       <div class="seg small" id="dirSeg">
-        <button data-dir="updown" class="on">上げて→下げる</button>
+        <button data-dir="updown" class="on">上げ→下げ</button>
         <button data-dir="up">上げるだけ</button>
         <button data-dir="down">下げるだけ</button>
       </div>
@@ -69,6 +75,7 @@
       <button id="btnUp" class="big round">▲<small>半音上げる</small></button>
     </div>
     <label class="toggle center"><input type="checkbox" id="chkLoop"> 同じ高さでくり返す</label>
+    <div class="pos-row"><button id="btnManualReset" class="pos-btn wide">↺ はじめの高さに戻す</button></div>
   </div>
 
   <div class="card">
